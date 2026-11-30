@@ -3,6 +3,7 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 
@@ -20,6 +21,72 @@ logging.basicConfig(
 )
 
 logger = logging.getLogger(__name__)
+
+
+def validate_silver_data(df):
+    """Validate Silver data before building Gold tables."""
+
+    if df.empty:
+        raise ValueError("Silver dataset is empty")
+
+    # Required columns
+    required_columns = [
+        "id",
+        "jobTitle",
+        "companyName",
+        "jobIndustry",
+        "jobLevel",
+        "pubDate"
+    ]
+
+    missing_columns = [
+        column for column in required_columns
+        if column not in df.columns
+    ]
+
+    if missing_columns:
+        raise ValueError(
+            f"Missing required columns: {missing_columns}"
+        )
+
+    # Check missing IDs
+    if df["id"].isna().any():
+        raise ValueError("Missing job IDs found in Silver")
+
+    # Check duplicate IDs
+    if df["id"].duplicated().any():
+        raise ValueError("Duplicate job IDs found in Silver")
+
+    # Check required text fields
+    for column in ["jobTitle", "companyName"]:
+
+        if df[column].isna().any():
+            raise ValueError(
+                f"Missing values found in {column}"
+            )
+
+        if df[column].astype(str).str.strip().eq("").any():
+            raise ValueError(
+                f"Empty values found in {column}"
+            )
+
+    # Check jobIndustry
+    if not df["jobIndustry"].apply(
+        lambda value: isinstance(value, (list, np.ndarray))
+    ).all():
+        raise ValueError(
+            "Invalid data type in jobIndustry: expected lists or arrays"
+        )
+
+    # Check jobLevel
+    if not df["jobLevel"].apply(
+        lambda value: isinstance(value, str)
+    ).all():
+        raise ValueError(
+            "Invalid data type in jobLevel: expected strings"
+        )
+
+    logger.info("Silver data quality validation passed")
 
 
 def build_gold():
@@ -42,33 +109,8 @@ def build_gold():
 
     df = pd.read_parquet(latest_file)
 
-    if df.empty:
-        raise ValueError("Silver dataset is empty")
-
-    # Data quality checks
-    required_columns = [
-        "id",
-        "jobTitle",
-        "companyName",
-        "jobIndustry",
-        "jobLevel",
-        "pubDate"
-    ]
-
-    missing_columns = [
-        column for column in required_columns
-        if column not in df.columns
-    ]
-
-    if missing_columns:
-        raise ValueError(
-            f"Missing required columns: {missing_columns}"
-        )
-
-    if df["id"].duplicated().any():
-        raise ValueError("Duplicate job IDs found in Silver")
-
-    logger.info("Silver validation passed")
+    # Validate Silver data
+    validate_silver_data(df)
 
     # Prepare Gold output directory
     output_dir = GOLD_PATH / (
@@ -78,11 +120,25 @@ def build_gold():
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Jobs by Industry
-    industry_df = df[["id", "jobIndustry"]].explode("jobIndustry")
+    industry_df = df[["id", "jobIndustry"]].copy()
+
+    industry_df["jobIndustry"] = industry_df[
+        "jobIndustry"
+    ].apply(list)
+
+    industry_df = industry_df.explode("jobIndustry")
 
     industry_df = industry_df.dropna(
         subset=["jobIndustry"]
     )
+
+    industry_df["jobIndustry"] = (
+        industry_df["jobIndustry"].str.strip()
+    )
+
+    industry_df = industry_df[
+        industry_df["jobIndustry"] != ""
+    ]
 
     gold_jobs_by_industry = (
         industry_df
@@ -97,13 +153,18 @@ def build_gold():
 
     level_df["jobLevel"] = (
         level_df["jobLevel"]
-        .fillna("Unknown")
         .str.split(",")
     )
 
     level_df = level_df.explode("jobLevel")
 
-    level_df["jobLevel"] = level_df["jobLevel"].str.strip()
+    level_df["jobLevel"] = (
+        level_df["jobLevel"].str.strip()
+    )
+
+    level_df["jobLevel"] = level_df["jobLevel"].replace(
+        "", "Unknown"
+    )
 
     gold_jobs_by_level = (
         level_df

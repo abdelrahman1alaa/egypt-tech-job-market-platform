@@ -120,6 +120,8 @@ Additional validation:
 - Aggregates job counts using unique job IDs.
 
 ## Power BI Dashboard
+![Power BI Dashboard](images/dashboard.png)
+The dashboard provides insights into global remote technology job postings.
 
 The Gold datasets are connected to Power BI to build an interactive dashboard.
 

@@ -1,3 +1,4 @@
+
 # Egypt Tech Job Market Intelligence Platform
 
 An end-to-end Data Engineering project that collects, processes, transforms, and analyzes global remote technology job postings using Python, Pandas, Parquet, and Power BI.
@@ -8,7 +9,7 @@ An end-to-end Data Engineering project that collects, processes, transforms, and
 
 ## Project Overview
 
-The objective is to build a data pipeline that transforms raw job posting data into structured, analytics-ready datasets and provides insights through a Power BI dashboard.
+The objective is to build a local data pipeline that transforms raw job posting data into structured, analytics-ready datasets and provides insights through a Power BI dashboard.
 
 The pipeline follows the **Medallion Architecture**:
 
@@ -39,28 +40,31 @@ flowchart TD
 | PyArrow | Parquet processing |
 | JSON | Raw data storage |
 | Apache Parquet | Columnar data storage |
+| Pytest | Unit and integration testing |
 | Power BI | Data visualization |
 | Git & GitHub | Version control |
 
 ## Data Pipeline
 
-### 1. Bronze Layer – Data Ingestion
+### 1. Bronze Layer - Data Ingestion
 
 Data is collected from the Jobicy API.
 
 **API Source:** https://jobicy.com/api/jobs
 
 The ingestion process:
+
 - Sends API requests to retrieve job postings.
 - Extracts job information such as title, company, industry, location, and experience level.
 - Stores the original API response in JSON format.
 - Organizes raw data using ingestion-date partitioning.
 
-### 2. Silver Layer – Data Transformation
+### 2. Silver Layer - Data Transformation
 
 The Silver layer converts raw JSON records into clean and structured data.
 
 Implemented operations:
+
 - Converts API records into Pandas DataFrames.
 - Removes duplicate records using job IDs.
 - Cleans text columns.
@@ -71,9 +75,9 @@ Implemented operations:
 - Adds an ingestion timestamp.
 - Stores the processed data in Parquet format.
 
-**Current result:** 28 records processed.
+**Current result:** 28 unique job records processed.
 
-### 3. Gold Layer – Business Transformation
+### 3. Gold Layer - Business Transformation
 
 The Gold layer generates analytical datasets for reporting.
 
@@ -84,9 +88,13 @@ The Gold layer generates analytical datasets for reporting.
 | `gold_jobs_by_company` | Number of jobs by company |
 | `gold_jobs_by_date` | Number of jobs by publication date |
 
-Data validation includes:
+Data quality validation includes:
+
 - Checking required columns.
+- Checking missing job IDs.
 - Checking duplicate job IDs.
+- Validating required job titles and company names.
+- Validating industry and experience-level data types.
 - Aggregating job counts using unique job IDs.
 
 ## Power BI Dashboard
@@ -95,14 +103,12 @@ Data validation includes:
 
 The dashboard provides insights into global remote technology job postings.
 
-The Gold datasets are connected to Power BI to build an interactive dashboard.
+Key metrics and visuals:
 
 - Total Jobs KPI.
 - Jobs by Company.
 - Jobs by Experience Level.
 - Jobs by Publication Date.
-
-<!-- Add your dashboard screenshot here after placing it in the images folder -->
 
 ## Current Data Insights
 
@@ -141,6 +147,39 @@ Based on the 28 collected job records:
 
 > Note: A job posting may be associated with multiple experience levels. Therefore, experience-level counts may exceed the total number of unique jobs.
 
+## Testing
+
+The project includes automated unit tests and an end-to-end integration test using **Pytest**.
+
+**Current test results: 21 passed.**
+
+| Test Category | Number of Tests |
+|---|---:|
+| Silver Transformation Unit Tests | 11 |
+| Gold Data Quality Tests | 9 |
+| End-to-End Integration Tests | 1 |
+| **Total** | **21** |
+
+The tests cover:
+
+- Duplicate job removal.
+- Text and HTML cleaning.
+- Missing and invalid data handling.
+- Silver data type validation.
+- Gold data quality validation.
+- Bronze-to-Silver-to-Gold pipeline integration.
+- Verification of generated Gold Parquet datasets.
+
+### Run Tests
+
+Run all tests from the project root:
+
+```bash
+python -m pytest -v
+```
+
+The integration test uses temporary directories, keeping the actual project data unchanged.
+
 ## Project Structure
 
 ```text
@@ -148,11 +187,12 @@ egypt-tech-job-market-platform/
 │
 ├── data/
 │   ├── bronze/
-│   │   └── jobicy/
 │   ├── silver/
-│   │   └── jobicy/
-│   └── gold/
-│       └── jobicy/
+│   ├── gold/
+│   └── Egypt_Tech_Job_Market_Dashboard.pbix
+│
+├── images/
+│   └── dashboard.png
 │
 ├── src/
 │   ├── ingestion/
@@ -164,6 +204,10 @@ egypt-tech-job-market-platform/
 │       └── build_gold.py
 │
 ├── tests/
+│   ├── test_transform_jobs.py
+│   ├── test_build_gold.py
+│   └── test_pipeline_integration.py
+│
 ├── README.md
 ├── requirements.txt
 └── .gitignore
@@ -215,7 +259,13 @@ python src/transformation/transform_jobs.py
 python src/transformation/build_gold.py
 ```
 
-### 7. Open the Dashboard
+### 7. Run Automated Tests
+
+```bash
+python -m pytest -v
+```
+
+### 8. Open the Dashboard
 
 Import the generated Gold Parquet files into Power BI Desktop.
 
@@ -232,11 +282,10 @@ Jobicy is credited as the original data source. Original job URLs should be reta
 
 - Integrate additional job data sources relevant to the Egyptian market.
 - Automate pipeline execution using Apache Airflow.
-- Add automated data quality tests.
 - Implement incremental data ingestion.
 - Add historical job tracking.
 - Expand dashboard metrics and filters.
-- Explore cloud storage and deployment.
+- Improve test coverage and data quality checks.
 
 ## Author
 

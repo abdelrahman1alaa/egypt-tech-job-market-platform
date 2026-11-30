@@ -91,7 +91,11 @@ Data validation includes:
 
 ## Power BI Dashboard
 
-The Gold Parquet datasets are imported into Power BI to create a dashboard containing:
+![Power BI Dashboard](images/dashboard.png)
+
+The dashboard provides insights into global remote technology job postings.
+
+The Gold datasets are connected to Power BI to build an interactive dashboard.
 
 - Total Jobs KPI.
 - Jobs by Company.
@@ -239,4 +243,3 @@ Jobicy is credited as the original data source. Original job URLs should be reta
 **Abdelrahman Alaa**
 
 Aspiring Data Engineer interested in building data pipelines, data transformation workflows, and analytics solutions.
-
